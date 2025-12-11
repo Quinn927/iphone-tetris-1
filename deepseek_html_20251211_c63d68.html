@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- iPhone关键优化配置 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="俄罗斯方块">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="description" content="专为iPhone优化的俄罗斯方块游戏">
+    
+    <!-- PWA配置 -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <title>俄罗斯方块 - iPhone版</title>
+    
+    <!-- 样式 -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 消除300ms触摸延迟 -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if ('addEventListener' in document) {
+            document.addEventListener('touchstart', function(){}, false);
+        }
+    });
+    </script>
+    
+    <style>
+        /* 启动画面 */
+        #splash-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f0c29, #302b63);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+        
+        .splash-content {
+            text-align: center;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        .splash-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: float 2s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* iOS状态栏样式 */
+        .ios-status-bar {
+            padding: 10px 15px 5px;
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 14px;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        /* PWA安装提示 */
+        #pwa-prompt {
+            position: fixed;
+            bottom: -150px;
+            left: 20px; right: 20px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 1001;
+            transition: bottom 0.5s ease;
+            color: #333;
+        }
+        
+        .pwa-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .install-icon {
+            font-size: 2rem;
+            color: #007aff;
+        }
+    </style>
+</head>
+<body>
+    <!-- 启动画面 -->
+    <div id="splash-screen">
+        <div class="splash-content">
+            <div class="splash-icon">🧊</div>
+            <h1 style="color: white; margin-bottom: 10px;">俄罗斯方块</h1>
+            <p style="color: rgba(255,255,255,0.8);">iPhone专属版</p>
+            <div style="width: 100px; height: 3px; background: rgba(255,255,255,0.3); margin: 20px auto; border-radius: 3px;">
+                <div style="width: 60%; height: 100%; background: white; border-radius: 3px; animation: loading 2s infinite;"></div>
+            </div>
+            <style>@keyframes loading { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(40px); } }</style>
+        </div>
+    </div>
+
+    <!-- PWA安装提示 -->
+    <div id="pwa-prompt">
+        <div class="pwa-content">
+            <div class="install-icon">📱</div>
+            <div style="text-align: center;">
+                <h3 style="margin: 0 0 5px 0; color: #333;">添加到主屏幕</h3>
+                <p style="margin: 0; color: #666; font-size: 14px;">获得更好的全屏游戏体验</p>
+            </div>
+            <div style="display: flex; gap: 10px; width: 100%;">
+                <button onclick="installPWA()" style="flex: 1; background: #007aff; color: white; border: none; padding: 12px; border-radius: 10px; font-weight: bold;">添加</button>
+                <button onclick="dismissPWA()" style="flex: 1; background: #e5e5ea; color: #333; border: none; padding: 12px; border-radius: 10px;">稍后</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主游戏界面 -->
+    <div class="container" id="main-container" style="display: none;">
+        <!-- iOS风格状态栏 -->
+        <div class="ios-status-bar">
+            <div id="ios-time">12:00</div>
+            <div style="display: flex; gap: 8px;">
+                <span>📶</span>
+                <span>Wi-Fi</span>
+                <span>🔋 100%</span>
+            </div>
+        </div>
+
+        <!-- 游戏标题 -->
+        <header style="text-align: center; padding: 15px;">
+            <h1 style="margin: 0; color: white; font-size: 1.8rem;">
+                <span style="color: #6a11cb;">俄罗斯方块</span>
+            </h1>
+            <p style="color: rgba(255,255,255,0.7); margin: 5px 0 0 0; font-size: 0.9rem;">玩家: Chovy</p>
+        </header>
+
+        <!-- 游戏主体 -->
+        <div class="game-body">
+            <!-- 左侧分数面板 -->
+            <div class="score-panel">
+                <div class="score-card">
+                    <div class="score-label">分数</div>
+                    <div class="score-value" id="score">0</div>
+                </div>
+                <div class="score-card">
+                    <div class="score-label">等级</div>
+                    <div class="score-value" id="level">1</div>
+                </div>
+                <div class="score-card">
+                    <div class="score-label">行数</div>
+                    <div class="score-value" id="lines">0</div>
+                </div>
+                <div class="score-card">
+                    <div class="score-label">最高分</div>
+                    <div class="score-value" id="high-score">0</div>
+                </div>
+            </div>
+
+            <!-- 中间游戏区域 -->
+            <div class="game-area">
+                <canvas id="game-board"></canvas>
+                <div class="game-overlay" id="game-overlay">
+                    <div class="overlay-content">
+                        <h2 id="overlay-title">游戏暂停</h2>
+                        <p id="overlay-text">点击继续游戏</p>
+                        <div class="overlay-buttons">
+                            <button class="game-btn" id="resume-btn" onclick="resumeGame()">
+                                <i class="fas fa-play"></i> 继续
+                            </button>
+                            <button class="game-btn" id="restart-btn" onclick="restartGame()">
+                                <i class="fas fa-redo"></i> 重新开始
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧控制面板 -->
+            <div class="control-panel">
+                <!-- 下一个方块预览 -->
+                <div class="next-block">
+                    <h3><i class="fas fa-eye"></i> 下一个</h3>
+                    <canvas id="next-canvas"></canvas>
+                </div>
+                
+                <!-- 触摸控制按钮 -->
+                <div class="touch-controls">
+                    <h3><i class="fas fa-hand-point-up"></i> 触摸控制</h3>
+                    <div class="control-grid">
+                        <button class="control-btn rotate-btn" data-action="rotate">
+                            <i class="fas fa-redo-alt"></i>
+                            <span>旋转</span>
+                        </button>
+                        <button class="control-btn left-btn" data-action="left">
+                            <i class="fas fa-arrow-left"></i>
+                            <span>左移</span>
+                        </button>
+                        <button class="control-btn down-btn" data-action="down">
+                            <i class="fas fa-arrow-down"></i>
+                            <span>加速</span>
+                        </button>
+                        <button class="control-btn right-btn" data-action="right">
+                            <i class="fas fa-arrow-right"></i>
+                            <span>右移</span>
+                        </button>
+                        <button class="control-btn drop-btn" data-action="drop">
+                            <i class="fas fa-arrow-circle-down"></i>
+                            <span>直接落</span>
+                        </button>
+                        <button class="control-btn pause-btn" id="pause-btn" onclick="togglePause()">
+                            <i class="fas fa-pause"></i>
+                            <span>暂停</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 手势提示 -->
+        <div class="gesture-hint">
+            <p><i class="fas fa-info-circle"></i> 提示：也可在游戏区域滑动控制</p>
+            <div class="gesture-icons">
+                <span><i class="fas fa-hand-point-up"></i> 上滑：旋转</span>
+                <span><i class="fas fa-hand-point-left"></i> 左滑：左移</span>
+                <span><i class="fas fa-hand-point-right"></i> 右滑：右移</span>
+                <span><i class="fas fa-hand-point-down"></i> 下滑：加速</span>
+                <span><i class="fas fa-hand-pointer"></i> 轻点：直接落下</span>
+            </div>
+        </div>
+
+        <!-- 底部标签栏 -->
+        <div class="ios-tab-bar">
+            <button class="tab-btn active" onclick="switchTab('game')">
+                <i class="fas fa-gamepad"></i>
+                <span>游戏</span>
+            </button>
+            <button class="tab-btn" onclick="showSettings()">
+                <i class="fas fa-cog"></i>
+                <span>设置</span>
+            </button>
+            <button class="tab-btn" onclick="showHelp()">
+                <i class="fas fa-question-circle"></i>
+                <span>帮助</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div class="settings-panel" id="settings-panel">
+        <div class="settings-header">
+            <h2><i class="fas fa-cog"></i> 游戏设置</h2>
+            <button class="close-btn" onclick="hideSettings()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="settings-content">
+            <div class="setting-item">
+                <label>难度级别</label>
+                <select id="difficulty">
+                    <option value="1">简单</option>
+                    <option value="2" selected>普通</option>
+                    <option value="3">困难</option>
+                </select>
+            </div>
+            <div class="setting-item">
+                <label>方块颜色</label>
+                <select id="color-theme">
+                    <option value="classic" selected>经典</option>
+                    <option value="neon">霓虹</option>
+                    <option value="pastel">柔色</option>
+                </select>
+            </div>
+            <div class="setting-item">
+                <label>震动反馈</label>
+                <label class="switch">
+                    <input type="checkbox" id="vibration" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-item">
+                <label>音效</label>
+                <label class="switch">
+                    <input type="checkbox" id="sound" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <button class="game-btn save-btn" onclick="saveSettings()">
+                <i class="fas fa-save"></i> 保存设置
+            </button>
+        </div>
+    </div>
+
+    <!-- 帮助面板 -->
+    <div class="help-panel" id="help-panel">
+        <div class="help-header">
+            <h2><i class="fas fa-question-circle"></i> 游戏帮助</h2>
+            <button class="close-btn" onclick="hideHelp()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="help-content">
+            <h3>🎮 如何开始</h3>
+            <p>点击屏幕任意位置或使用控制按钮开始游戏</p>
+            
+            <h3>📱 最佳体验</h3>
+            <p>1. 在Safari中点击分享按钮<br>
+               2. 选择"添加到主屏幕"<br>
+               3. 像原生App一样全屏游戏</p>
+            
+            <h3>⭐ 游戏技巧</h3>
+            <p>• 尽量保持底部平坦<br>
+               • 提前规划方块位置<br>
+               • 争取一次消除多行</p>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+    <script>
+        // 隐藏启动画面
+        setTimeout(() => {
+            document.getElementById('splash-screen').style.opacity = '0';
+            document.getElementById('main-container').style.display = 'block';
+            setTimeout(() => {
+                document.getElementById('splash-screen').style.display = 'none';
+                initGame(); // 初始化游戏
+            }, 500);
+            
+            // 显示PWA提示（首次访问）
+            if (!localStorage.getItem('pwaDismissed')) {
+                setTimeout(() => {
+                    document.getElementById('pwa-prompt').style.bottom = '20px';
+                }, 2000);
+            }
+        }, 2000);
+
+        // 更新时间
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                           now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('ios-time').textContent = timeStr;
+        }
+        setInterval(updateTime, 60000);
+        updateTime();
+
+        // PWA功能
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('用户接受了PWA安装');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+            dismissPWA();
+        }
+
+        function dismissPWA() {
+            document.getElementById('pwa-prompt').style.bottom = '-150px';
+            localStorage.setItem('pwaDismissed', 'true');
+        }
+
+        // 标签页切换
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function showSettings() {
+            document.getElementById('settings-panel').classList.add('show');
+        }
+
+        function hideSettings() {
+            document.getElementById('settings-panel').classList.remove('show');
+            switchTab('game');
+        }
+
+        function showHelp() {
+            document.getElementById('help-panel').classList.add('show');
+        }
+
+        function hideHelp() {
+            document.getElementById('help-panel').classList.remove('show');
+            switchTab('game');
+        }
+
+        // 游戏控制函数（在game.js中实现）
+        function initGame() {}
+        function resumeGame() {}
+        function restartGame() {}
+        function togglePause() {}
+        function saveSettings() {}
+    </script>
+</body>
+</html>

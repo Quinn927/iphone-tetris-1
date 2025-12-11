@@ -1,0 +1,10 @@
+iphone-tetris-github/
+├── index.html          # 主页面（含iPhone优化）
+├── style.css          # 触摸优化样式
+├── game.js            # 游戏逻辑（触摸控制）
+├── manifest.json      # PWA配置文件
+├── service-worker.js  # 离线缓存
+├── README.md          # 使用说明
+└── icons/             # 应用图标文件夹
+    ├── icon-192.png   # 192x192图标（占位符）
+    └── icon-512.png   # 512x512图标（占位符）
